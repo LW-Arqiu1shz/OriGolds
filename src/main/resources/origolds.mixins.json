@@ -3,8 +3,16 @@
   "minVersion": "0.8",
   "package": "cn.arqiuowo.origolds.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": [],
+  "mixins": [
+    "SpearChargeMixin",
+    "FireworkRocketAccessor",
+    "FireworkRocketEntityMixin",
+    "LivingEntityHitCooldownMixin",
+    "ProjectileWeaponItemMixin"
+  ],
   "client": [
+    "client.FireworkSparkMixin",
+    "client.FireworkStarterMixin",
     "client.ModListScreenMixin",
     "client.ModListEntryMixin",
     "client.ModListSortMixin"

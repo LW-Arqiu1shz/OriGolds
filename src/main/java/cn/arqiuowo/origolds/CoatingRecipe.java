@@ -57,6 +57,16 @@ public final class CoatingRecipe extends CustomRecipe {
         return new RecipeSerializer<>(codec, streamCodec);
     }
 
+    /** 本配方用的模具（合成后返还）。 */
+    public Item mold() {
+        return mold;
+    }
+
+    /** 本配方产出的镀板。 */
+    public Item resultItem() {
+        return resultItem;
+    }
+
     @Override
     public CraftingBookCategory category() {
         return category;

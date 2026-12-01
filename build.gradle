@@ -21,12 +21,16 @@ neoForge {
 }
 repositories {
     maven { url = 'https://maven.fabricmc.net/' }
+    // JEI API（只在编译时用，运行时没装 JEI 也不影响）
+    maven { url = 'https://maven.blamejared.com/' }
     mavenCentral()
 }
 dependencies {
     // 模组列表双语名称/搜索用的客户端 Mixin：NeoForge 运行时自带 Sponge Mixin 与 MixinExtras，这里只需编译期可见。
     compileOnly 'net.fabricmc:sponge-mixin:0.17.3+mixin.0.8.7'
     compileOnly 'io.github.llamalad7:mixinextras-common:0.5.4'
+    compileOnly 'mezz.jei:jei-26.1.2-common-api:29.53.0.115'
+    compileOnly 'mezz.jei:jei-26.1.2-neoforge-api:29.53.0.115'
 }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 processResources {
