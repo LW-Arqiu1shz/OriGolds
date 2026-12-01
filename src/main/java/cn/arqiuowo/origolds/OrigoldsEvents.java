@@ -36,6 +36,7 @@ import net.neoforged.neoforge.event.ModifyDefaultComponentsEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.ArmorHurtEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -56,6 +57,11 @@ public final class OrigoldsEvents {
      * 主目标使用该倍率。客户端线程即使写入也不会污染服务端结算。</p>
      */
     private static final ThreadLocal<CriticalBonus> CRITICAL_MULTIPLIER = new ThreadLocal<>();
+    /** 玩家本次近战直接打中的目标（不含横扫波及的），用来只给主目标的附魔加成套攻击力倍率。 */
+    private static final ThreadLocal<MainTarget> MAIN_TARGET = new ThreadLocal<>();
+
+    private record MainTarget(int targetId, long gameTime) {
+    }
 
     /** 一次暴击判定的结果：被击目标 id 与最终暴击倍率。 */
     private record CriticalBonus(int targetId, float multiplier) {
@@ -205,7 +211,9 @@ public final class OrigoldsEvents {
         // 此时只跳过镀金武器倍率这一段（gildingBoost 保持 1.0），
         // 受害者自身的镀金盔甲减伤仍照常结算，不能从本方法提前返回。
         if (attackingWeapon != null && !attackingWeapon.isEmpty()
-                && GildingUtil.isEligible(attackingWeapon)) {
+                && GildingUtil.isEligible(attackingWeapon)
+                // 弩射烟花的伤害里已经含镀金
+                && !CrossbowRocketModule.isCrossbowRocket(event.getSource().getDirectEntity())) {
             gildingBoost = GildingUtil.gildingDamageMultiplier(GildingUtil.getLevel(attackingWeapon));
         }
 
@@ -225,13 +233,24 @@ public final class OrigoldsEvents {
      * {@link CriticalHitEvent#setDamageMultiplier(float)} 改写倍率，这里记下最终值，
      * 供随后的伤害结算使用，比事后从伤害反推更可靠。</p>
      */
+    /** 记录玩家这一下近战直接打中的是谁（横扫波及的目标不算）。 */
+    public static void onAttackEntity(AttackEntityEvent event) {
+        Player player = event.getEntity();
+        if (player.level().isClientSide()) {
+            return;
+        }
+        MAIN_TARGET.set(new MainTarget(event.getTarget().getId(), player.level().getGameTime()));
+    }
+
     public static void onCriticalHit(CriticalHitEvent event) {
         Player player = event.getEntity();
-        if (player == null || !event.isCriticalHit()) {
+        if (player == null) {
             CRITICAL_MULTIPLIER.remove();
             return;
         }
-        CRITICAL_MULTIPLIER.set(new CriticalBonus(event.getTarget().getId(), event.getDamageMultiplier()));
+        // 没暴击也记下来（倍率 1），这样结算时就不用从伤害反推是否暴击。
+        CRITICAL_MULTIPLIER.set(new CriticalBonus(event.getTarget().getId(),
+                event.isCriticalHit() ? event.getDamageMultiplier() : 1.0F));
     }
 
     // 远程箭矢的基础伤害结算不做改动：原版弓/弩的伤害浮动与随机暴击保持原样，
@@ -295,7 +314,7 @@ public final class OrigoldsEvents {
 
         float enchanted = EnchantmentHelper.modifyDamage(serverLevel, weapon, victim, source, attr);
         float enchScaled = (enchanted - attr) * f6;
-        if (preCritBase <= 0.0F || enchScaled <= 0.0F) {
+        if (preCritBase <= 0.0F) {
             return currentDamage;
         }
         float orig = event.getOriginalDamage();
@@ -304,18 +323,59 @@ public final class OrigoldsEvents {
         }
 
         // 优先用 CriticalHitEvent 记录的精确倍率，缺失时按 orig = 暴击前基数 * c + 附魔加成 反推。
-        float c = capturedCrit != null && capturedCrit.targetId() == victim.getId()
-                && capturedCrit.multiplier() > 1.0F
-                        ? capturedCrit.multiplier()
-                        : (orig - enchScaled) / preCritBase;
+        // 其它模组加在附魔那一步的伤害（例如三叉戟强无敌的穿刺）不在 modifyDamage 里，
+        // 用「原始伤害 - 暴击前基数 × c - 附魔加成」把它找出来，和附魔一样处理，免得被修正吃掉。
+        float c;
+        float extraBonus = 0.0F;
+        if (capturedCrit != null && capturedCrit.targetId() == victim.getId()) {
+            c = Math.max(1.0F, capturedCrit.multiplier());
+            extraBonus = Math.max(0.0F, orig - preCritBase * c - enchScaled);
+        } else {
+            c = (orig - enchScaled) / preCritBase;
+        }
         if (c <= 1.0F + 1.0E-3F) {
-            return currentDamage; // 非暴击，无需修正
+            c = 1.0F; // 非暴击
+        }
+        float bonus = enchScaled + extraBonus;
+        if (bonus <= 1.0E-4F) {
+            return currentDamage;
+        }
+
+        // 附魔加成按基础伤害算：攻击力上的百分比加成（例如古金极锻的攻击力词条）也要乘到附魔加成上。
+        // 原版的附魔加成是在攻击力属性之外另加的，吃不到这些倍率。横扫波及的目标保持原样。
+        float attackMultiplier = 1.0F;
+        MainTarget mainTarget = MAIN_TARGET.get();
+        if (mainTarget != null && mainTarget.targetId() == victim.getId()
+                && mainTarget.gameTime() == serverLevel.getGameTime()) {
+            MAIN_TARGET.remove();
+            attackMultiplier = attackDamageMultiplier(attacker, attr);
+        }
+        if (c == 1.0F && Math.abs(attackMultiplier - 1.0F) < 1.0E-4F) {
+            return currentDamage;
         }
 
         // 目标：让「暴击前基数（含重锤下落增伤）」与附魔加成都享受同一暴击倍率。
-        double desired = (preCritBase + enchScaled) * c;
+        double desired = (preCritBase + bonus * attackMultiplier) * c;
         double correction = (desired - orig) * (currentDamage / orig);
         return currentDamage + correction;
+    }
+
+    /**
+     * 攻击力属性上的倍率部分：最终攻击力 ÷（基础值 + 所有加值修饰符）。
+     * 力量、虚弱、武器攻击力都是加值，不算在倍率里；百分比加成才算。
+     */
+    private static float attackDamageMultiplier(LivingEntity attacker, float finalAttack) {
+        AttributeInstance attackDamage = attacker.getAttribute(Attributes.ATTACK_DAMAGE);
+        if (attackDamage == null) {
+            return 1.0F;
+        }
+        double additive = attackDamage.getBaseValue();
+        for (AttributeModifier modifier : attackDamage.getModifiers()) {
+            if (modifier.operation() == AttributeModifier.Operation.ADD_VALUE) {
+                additive += modifier.amount();
+            }
+        }
+        return additive > 0.0D ? (float) (finalAttack / additive) : 1.0F;
     }
 
     /**

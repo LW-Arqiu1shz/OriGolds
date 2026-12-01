@@ -30,6 +30,14 @@ public final class OriGolds {
         // 该箭命中伤害 ×1.5（乘法结算，与附魔/镀金/附属词条叠加）。
         NeoForge.EVENT_BUS.addListener(RangedCriticalModule::onArrowSpawned);
         NeoForge.EVENT_BUS.addListener(RangedCriticalModule::onLivingIncomingDamage);
+        // 弩射烟花（CrossbowRocketModule）：按弩的面板算伤害，撞到方块或生物才爆炸。
+        NeoForge.EVENT_BUS.addListener(CrossbowRocketModule::onJoin);
+        NeoForge.EVENT_BUS.addListener(CrossbowRocketModule::onTick);
+        NeoForge.EVENT_BUS.addListener(CrossbowRocketModule::onImpact);
+        // 独立无敌帧与多重射击齐射（HitCooldowns）。
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, HitCooldowns::onJoin);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, HitCooldowns::onIncomingDamage);
+        NeoForge.EVENT_BUS.addListener(OrigoldsEvents::onAttackEntity);
         NeoForge.EVENT_BUS.addListener(OrigoldsEvents::onCriticalHit);
         NeoForge.EVENT_BUS.addListener(OrigoldsEvents::onEntityJoinLevel);
         NeoForge.EVENT_BUS.addListener(OrigoldsEvents::onBreakSpeed);

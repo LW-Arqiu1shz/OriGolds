@@ -38,6 +38,16 @@ public final class CoatingRecipe extends CustomRecipe {
                 : (compound ? ModItems.COMPOUND_ORIGOLD_COATBOARD : ModItems.ORIGOLD_COATBOARD)).get();
     }
 
+    /** 本配方用的模具（合成后返还）。 */
+    public Item mold() {
+        return mold;
+    }
+
+    /** 本配方产出的镀板。 */
+    public Item resultItem() {
+        return resultItem;
+    }
+
     @Override
     public boolean matches(CraftingInput input, Level level) {
         boolean foundMold = false;
