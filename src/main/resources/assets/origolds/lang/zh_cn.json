@@ -68,5 +68,6 @@
   "advancements.origolds.shiny_protection.title": "金闪覆身",
   "advancements.origolds.shiny_protection.description": "同时拥有镀金 III 或以上的全套盔甲",
   "advancements.origolds.gilding_mastery.title": "金源极意",
-  "advancements.origolds.gilding_mastery.description": "身着全套镀金 III 盔甲，并持有镀金 III 的剑、镐、斧时吃下附魔金苹果"
+  "advancements.origolds.gilding_mastery.description": "身着全套镀金 III 盔甲，并持有镀金 III 的剑、镐、斧时吃下附魔金苹果",
+  "jei.origolds.mold_info": "合成镀板时模具会返还，不会被消耗。"
 }

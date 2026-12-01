@@ -1,5 +1,25 @@
 # 更新记录 / Changelog
 
+## 1.1.4
+
+- 新增：长矛适配（仅 26.1.2 / 26.3）。
+- 修复部分附魔 / 效果在特定情况下没有提供「基础攻击力加成」的问题。
+- 烟花火箭的爆炸伤害改为根据弩的面板计算。
+- 调整多重射击附魔的效果。
+- 调整烟花箭相关效果。
+- 修复部分 JEI 配方不显示的问题。
+- 现在不同玩家、不同类型的伤害分别计算无敌帧。
+
+---
+
+- Added: spear support (26.1.2 / 26.3 only).
+- Fixed some enchantments / effects not granting their "base attack damage bonus" in certain cases.
+- Firework rocket explosion damage is now based on the crossbow's stats.
+- Adjusted the Multishot enchantment.
+- Adjusted firework-arrow effects.
+- Fixed some JEI recipes not showing.
+- Invulnerability frames are now tracked separately per player and per damage type.
+
 ## 1.1.3
 
 - 新增：在 NeoForge 的模组列表里可以直接打开配置界面。
