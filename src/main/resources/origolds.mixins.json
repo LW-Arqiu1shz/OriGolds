@@ -12,10 +12,7 @@
   ],
   "client": [
     "client.FireworkSparkMixin",
-    "client.FireworkStarterMixin",
-    "client.ModListScreenMixin",
-    "client.ModListEntryMixin",
-    "client.ModListSortMixin"
+    "client.FireworkStarterMixin"
   ],
   "injectors": {
     "defaultRequire": 1

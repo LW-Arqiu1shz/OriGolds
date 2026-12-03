@@ -1,5 +1,13 @@
 # 更新记录 / Changelog
 
+## 1.1.5
+
+- 优化通用模组逻辑，转而使用通用库（阿秋模组核心 Arqiu Core，已内嵌进 jar，无需另装）而非重复代码。
+
+---
+
+- Common features now come from a shared library (Arqiu Core, bundled inside the jar — no separate install needed) instead of duplicated code.
+
 ## 1.1.4
 
 - 新增：长矛适配（仅 26.1.2 / 26.3）。
