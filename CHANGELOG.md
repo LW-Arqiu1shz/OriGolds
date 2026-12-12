@@ -1,5 +1,13 @@
 # 更新记录 / Changelog
 
+## 1.1.6
+
+- 适配新版阿秋模组核心（1.1.0）：游戏内输入 `/wiki 模组名称`，聊天栏会给出打开这个模组 WIKI 的选项，可以选在线 WIKI 或本地 WIKI；本地没有缓存时，本地 WIKI 显示「[本地Wiki未缓存]」。
+
+---
+
+- Updated to the new Arqiu Core (1.1.0): type `/wiki <mod name>` in game and the chat offers to open this mod's wiki, online or local; if the local copy isn't cached yet, the local option shows "[本地Wiki未缓存]".
+
 ## 1.1.5
 
 - 优化通用模组逻辑，转而使用通用库（阿秋模组核心 Arqiu Core，已内嵌进 jar，无需另装）而非重复代码。
